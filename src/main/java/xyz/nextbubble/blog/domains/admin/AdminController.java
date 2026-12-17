@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
-import xyz.nextbubble.blog.domains.system.LocalFileService;
-
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
@@ -22,9 +20,6 @@ public class AdminController {
 
     @Autowired
     AdminService service;
-
-    @Autowired
-    LocalFileService mount;
 
     @GetMapping
     public String getAdmin(Model model) {
@@ -35,24 +30,17 @@ public class AdminController {
     public String blogUpload(@RequestParam("title") String title, @RequestParam("slug") String slug,
             @RequestParam("file") MultipartFile file, Model model) {
 
-        if (file.isEmpty()) {
-            var error_message = "Empty file upload failed";
-            logger.error(error_message);
-            model.addAttribute("error_message", error_message);
-            return "admin/upload-error";
-        }
-
         try {
-            mount.store(file.getOriginalFilename(), file.getInputStream());
-        } catch (IllegalArgumentException | SecurityException |IOException e ) {
+            var fileMetadata = service.addPost(file.getOriginalFilename(), "", file);
+            model.addAttribute("name", fileMetadata.name());
+            model.addAttribute("size", fileMetadata.size());
+            model.addAttribute("path", fileMetadata.path());
+            return "admin/upload-success";
+        } catch (AdminServiceException e) {
             logger.error("There was an issue with the upload volume");
             model.addAttribute("error_message", e.getMessage());
             return "admin/upload-error";
         }
-        model.addAttribute("name", file.getOriginalFilename());
-        model.addAttribute("size", file.getSize());
-        model.addAttribute("path", file.getSize());
-        return "admin/upload-success";
 
     }
 
