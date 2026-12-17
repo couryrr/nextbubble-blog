@@ -1,7 +1,6 @@
 package xyz.nextbubble.blog.domains.post;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,14 +13,8 @@ public class BlogService {
     JdbcTemplate template;
 
     public List<BlogSearchResult> getNewest() {
-        var rows = template.queryForList("select * from blogs order by uploaded_date desc limit 10 ");
-        var bs = new ArrayList<BlogSearchResult>();
-        for (var row : rows) {
-            var uploadInstant = (Integer) row.get("uploaded_date");
-            var b = new BlogSearchResult((Integer) row.get("id"), (String) row.get("title"), (String) row.get("slug"),
-                    (String) row.get("path"), Instant.ofEpochSecond(uploadInstant));
-            bs.add(b);
-        }
-        return bs;
+        return template.query("select id, title, slug, path, uploaded_date from blogs order by uploaded_date desc limit 10",
+                (row, rowNum) -> new BlogSearchResult(row.getInt("id"), row.getString("title"), row.getString("slug"),
+                        row.getString("path"), Instant.ofEpochSecond(row.getLong("uploaded_date"))));
     }
 }

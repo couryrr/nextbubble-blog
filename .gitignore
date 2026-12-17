@@ -34,7 +34,8 @@ build/
 ### VS Code ###
 .vscode/
 
-*.sqlite
+*.mv.db
+*.trace.db
 
 node_modules
 cypress/videos/

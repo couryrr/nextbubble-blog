@@ -2,7 +2,6 @@ package xyz.nextbubble.blog.domains.admin;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -19,22 +18,16 @@ import xyz.nextbubble.blog.domains.system.LocalFileService;
 public class AdminService {
     @Autowired
     JdbcTemplate template;
-    
+
     @Autowired
     LocalFileService mount;
 
     Logger logger = LoggerFactory.getLogger(AdminController.class);
 
     public List<AdminSearchResult> getNewest() {
-        var rows = template.queryForList("select * from blogs order by uploaded_date desc limit 10 ");
-        var bs = new ArrayList<AdminSearchResult>();
-        for (var row : rows) {
-            var uploadInstant = (Integer) row.get("uploaded_date");
-            var b = new AdminSearchResult((Integer) row.get("id"), (String) row.get("title"), (String) row.get("slug"),
-                    (String) row.get("path"), Instant.ofEpochSecond(uploadInstant));
-            bs.add(b);
-        }
-        return bs;
+        return template.query("select id, title, slug, path, uploaded_date from blogs order by uploaded_date desc limit 10",
+                (row, rowNum) -> new AdminSearchResult(row.getInt("id"), row.getString("title"), row.getString("slug"),
+                        row.getString("path"), Instant.ofEpochSecond(row.getLong("uploaded_date"))));
     }
 
     public FileMetadata addPost(String title, String slug, MultipartFile file) throws AdminServiceException {

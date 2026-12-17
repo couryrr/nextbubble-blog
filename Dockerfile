@@ -18,18 +18,15 @@ RUN --mount=type=cache,target=/root/.m2 \
 # Single point where the version string is handled
 RUN cp target/*.jar application.jar
 
-# Extract Spring Boot layers and separate sqlite-jdbc into /modules
-RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted && \
-    mkdir -p /modules && \
-    mv extracted/dependencies/lib/sqlite-jdbc-*.jar /modules/
+# Extract Spring Boot layers
+RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted
 
 # Analyze dependencies with jdeps using dynamic find for safety
-RUN ALL_JARS=$(find extracted/ /modules/ -name "*.jar" | tr '\n' ' ') && \
+RUN ALL_JARS=$(find extracted/ -name "*.jar" | tr '\n' ' ') && \
     jdeps --ignore-missing-deps -q \
         --recursive \
         --multi-release 26 \
         --print-module-deps \
-        --module-path /modules \
         $ALL_JARS > deps.info
 
 # Link minimal custom JRE with CDS archive generation, dedup, and max compression
@@ -62,8 +59,9 @@ ENV JAVA_HOME=/opt/java
 ENV PATH=$JAVA_HOME/bin:$PATH
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
 
+ENV SPRING_DATASOURCE_URL=jdbc:h2:file:/data/blog
+
 COPY --from=builder --chown=appuser:appgroup /jre $JAVA_HOME
-COPY --from=builder --chown=appuser:appgroup /modules /modules
 
 WORKDIR /application
 
@@ -77,9 +75,4 @@ USER 10001:10001
 EXPOSE 8080
 VOLUME ["/data"]
 
-ENTRYPOINT ["java", \
-            "--module-path", "/modules", \
-            "--add-modules", "org.xerial.sqlitejdbc", \
-            "--add-reads", "org.xerial.sqlitejdbc=ALL-UNNAMED", \
-            "--enable-native-access=org.xerial.sqlitejdbc", \
-            "-jar", "application.jar"]
+ENTRYPOINT ["java", "-jar", "application.jar"]
